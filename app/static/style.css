@@ -1,0 +1,141 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+body {
+    background: #f5f7fb;
+    min-height: 100vh;
+}
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+.card {
+    background: white;
+    padding: 2rem;
+    border-radius: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+    width: 320px;
+    text-align: center;
+}
+.card h2 {
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.card input {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    font-size: 14px;
+}
+.card button {
+    width: 100%;
+    padding: 12px;
+    background: #1e3a8a;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    margin-top: 8px;
+    cursor: pointer;
+}
+.card button:hover {
+    background: #2563eb;
+}
+.error {
+    color: #dc2626;
+    margin-top: 12px;
+    font-size: 13px;
+}
+.app-header {
+    background: white;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+}
+.dashboard {
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 0 24px;
+}
+.balance-card {
+    background: white;
+    border-radius: 24px;
+    padding: 24px;
+    margin-bottom: 20px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.big-number {
+    font-size: 42px;
+    font-weight: 700;
+    color: #0f172a;
+}
+.summary-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.summary-item {
+    background: white;
+    flex: 1;
+    padding: 16px;
+    border-radius: 20px;
+    text-align: center;
+    font-weight: 500;
+}
+.scenario-panel {
+    background: white;
+    border-radius: 24px;
+    padding: 20px;
+    margin-bottom: 24px;
+}
+.scenario-panel select, .scenario-panel input {
+    padding: 10px;
+    margin-right: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+.scenario-panel button {
+    background: #10b981;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.scenario-result {
+    margin-top: 16px;
+    background: #f0fdf4;
+    padding: 12px;
+    border-radius: 16px;
+    display: none;
+}
+.transactions {
+    background: white;
+    border-radius: 24px;
+    padding: 20px;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+th, td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+th {
+    font-weight: 600;
+}

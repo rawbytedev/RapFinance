@@ -3,31 +3,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FlowSight - Login</title>
+    <title>FlowSight — Login</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
-    <div class="auth-container">
-        <div class="card">
-            <h2>FlowSight</h2>
-            <p style="margin-bottom: 20px;">Cash clarity for small businesses</p>
-            <div id="login-form">
-                <input type="email" id="login-email" placeholder="Email" required>
-                <input type="password" id="login-password" placeholder="Password" required>
-                <button id="login-btn">Login</button>
-                <p>No account? <a href="#" id="show-register">Create one</a></p>
-                <div id="login-error" class="error"></div>
+<body class="auth-body">
+    <div class="auth-wrap">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                    <rect width="36" height="36" rx="10" fill="#2563eb"/>
+                    <path d="M8 24 L14 16 L20 20 L28 10" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="28" cy="10" r="2.5" fill="white"/>
+                </svg>
+                <span>FlowSight</span>
             </div>
-            <div id="register-form" style="display:none;">
-                <input type="email" id="reg-email" placeholder="Email" required>
-                <input type="password" id="reg-password" placeholder="Password" required>
-                <input type="text" id="reg-business" placeholder="Business name (optional)">
-                <button id="register-btn">Register</button>
-                <p>Already have an account? <a href="#" id="show-login">Login</a></p>
-                <div id="reg-error" class="error"></div>
+            <p class="auth-tagline">Cash clarity for small businesses</p>
+
+            <div id="panel-login">
+                <h2>Sign in</h2>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="login-email" placeholder="you@company.com" autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" placeholder="Your password" autocomplete="current-password">
+                </div>
+                <div id="login-error" class="alert alert-error" style="display:none"></div>
+                <button id="login-btn" class="btn btn-primary btn-full">Sign in</button>
+                <p class="auth-switch">No account? <a href="#" id="go-register">Create one</a></p>
+            </div>
+
+            <div id="panel-register" style="display:none">
+                <h2>Create account</h2>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="reg-email" placeholder="you@company.com" autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label>Password <span class="hint">(min. 6 characters)</span></label>
+                    <input type="password" id="reg-password" placeholder="Create a password" autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label>Business name <span class="hint">(optional)</span></label>
+                    <input type="text" id="reg-business" placeholder="Acme Corp">
+                </div>
+                <div id="reg-error" class="alert alert-error" style="display:none"></div>
+                <div id="reg-success" class="alert alert-success" style="display:none"></div>
+                <button id="register-btn" class="btn btn-primary btn-full">Create account</button>
+                <p class="auth-switch">Already have an account? <a href="#" id="go-login">Sign in</a></p>
             </div>
         </div>
     </div>
-    <script src="/static/script.js"></script>
+    <script>
+        const $ = id => document.getElementById(id);
+
+        function showError(el, msg) {
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+        function hideError(el) { el.style.display = 'none'; }
+
+        $('go-register').onclick = e => { e.preventDefault(); $('panel-login').style.display='none'; $('panel-register').style.display='block'; };
+        $('go-login').onclick = e => { e.preventDefault(); $('panel-register').style.display='none'; $('panel-login').style.display='block'; };
+
+        async function apiPost(url, body) {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Request failed');
+            return data;
+        }
+
+        $('login-btn').onclick = async () => {
+            const btn = $('login-btn');
+            const errEl = $('login-error');
+            hideError(errEl);
+            const email = $('login-email').value.trim();
+            const password = $('login-password').value;
+            if (!email) return showError(errEl, 'Please enter your email address.');
+            if (!password) return showError(errEl, 'Please enter your password.');
+            btn.textContent = 'Signing in…';
+            btn.disabled = true;
+            try {
+                const data = await apiPost('/auth/login', { email, password });
+                localStorage.setItem('token', data.access_token);
+                localStorage.setItem('role', data.role);
+                localStorage.setItem('business_name', data.business_name || '');
+                localStorage.setItem('user_id', data.user_id);
+                window.location.href = '/app';
+            } catch(err) {
+                showError(errEl, err.message);
+            } finally {
+                btn.textContent = 'Sign in';
+                btn.disabled = false;
+            }
+        };
+
+        $('register-btn').onclick = async () => {
+            const btn = $('register-btn');
+            const errEl = $('reg-error');
+            const successEl = $('reg-success');
+            hideError(errEl);
+            successEl.style.display = 'none';
+            const email = $('reg-email').value.trim();
+            const password = $('reg-password').value;
+            const business_name = $('reg-business').value.trim();
+            if (!email) return showError(errEl, 'Please enter your email address.');
+            if (!password) return showError(errEl, 'Please enter a password.');
+            if (password.length < 6) return showError(errEl, 'Password must be at least 6 characters.');
+            btn.textContent = 'Creating account…';
+            btn.disabled = true;
+            try {
+                const data = await apiPost('/auth/register', { email, password, business_name });
+                localStorage.setItem('token', data.access_token);
+                localStorage.setItem('role', data.role);
+                localStorage.setItem('business_name', data.business_name || '');
+                localStorage.setItem('user_id', data.user_id);
+                window.location.href = '/app';
+            } catch(err) {
+                showError(errEl, err.message);
+            } finally {
+                btn.textContent = 'Create account';
+                btn.disabled = false;
+            }
+        };
+
+        // Allow Enter key
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                if ($('panel-login').style.display !== 'none') $('login-btn').click();
+                else $('register-btn').click();
+            }
+        });
+
+        // Redirect if already logged in
+        if (localStorage.getItem('token')) window.location.href = '/app';
+    </script>
 </body>
 </html>

@@ -1,367 +1,708 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FlowSight</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RapFinance</title>
+<link rel="stylesheet" href="/static/style.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
 <body>
 <div class="app-layout">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-        <div class="sidebar-logo">
-            <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
-                <rect width="36" height="36" rx="10" fill="#2563eb"/>
-                <path d="M8 24 L14 16 L20 20 L28 10" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="28" cy="10" r="2.5" fill="white"/>
-            </svg>
-            FlowSight
-        </div>
-        <nav class="sidebar-nav" id="sidebar-nav">
-            <!-- populated by JS -->
-        </nav>
-        <div class="sidebar-footer">
-            <div class="sidebar-user">
-                <strong id="sb-business"></strong>
-                <span id="sb-email"></span>
-            </div>
-            <button class="btn btn-secondary btn-full btn-sm mt-2" onclick="logout()">Sign out</button>
-        </div>
-    </aside>
-
-    <!-- Main content -->
-    <main class="main-content">
-        <!-- ── OWNER: Overview Dashboard ── -->
-        <div class="page" id="page-overview">
-            <div class="page-header">
-                <div class="page-header-left">
-                    <h1>Overview</h1>
-                    <p>Consolidated view across all branches</p>
-                </div>
-            </div>
-            <div class="stats-grid" id="overview-stats"></div>
-            <div class="grid-2">
-                <div class="card">
-                    <div class="card-header"><h3>Monthly Revenue vs Costs</h3></div>
-                    <div class="chart-wrap"><canvas id="chart-overview-revenue"></canvas></div>
-                </div>
-                <div class="card">
-                    <div class="card-header"><h3>Net Profit by Month</h3></div>
-                    <div class="chart-wrap"><canvas id="chart-overview-net"></canvas></div>
-                </div>
-            </div>
-            <div class="card">
-                <div class="card-header"><h3>Branch Performance</h3></div>
-                <div class="table-wrap">
-                    <table id="branches-perf-table">
-                        <thead><tr>
-                            <th>Branch</th><th>Revenue</th><th>Payroll (loss)</th><th>Restock (loss)</th><th>Net</th><th>Employees</th><th>Sales</th>
-                        </tr></thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- ── OWNER: Branches management ── -->
-        <div class="page" id="page-branches">
-            <div class="page-header">
-                <div class="page-header-left"><h1>Branches</h1><p>Manage your business branches</p></div>
-                <button class="btn btn-primary" onclick="openModal('modal-new-branch')">+ New branch</button>
-            </div>
-            <div class="branch-cards" id="branch-cards-list"></div>
-
-            <!-- Branch detail panel -->
-            <div id="branch-detail" style="display:none">
-                <div class="tabs" id="branch-tabs">
-                    <button class="tab-btn active" data-tab="btab-sales">Sales</button>
-                    <button class="tab-btn" data-tab="btab-employees">Employees</button>
-                    <button class="tab-btn" data-tab="btab-schema">Sale Fields</button>
-                    <button class="tab-btn" data-tab="btab-manager">Manager</button>
-                </div>
-
-                <!-- Sales recording (Excel) -->
-                <div id="btab-sales" class="btab active">
-                    <div class="card">
-                        <div class="card-header">
-                            <h3 id="branch-sales-title">Sales Records</h3>
-                            <div class="flex gap-2">
-                                <button class="btn btn-success btn-sm" onclick="savePendingRows()">Save rows</button>
-                            </div>
-                        </div>
-                        <div class="table-wrap">
-                            <table class="sale-grid" id="sale-table">
-                                <thead id="sale-table-head"></thead>
-                                <tbody id="sale-table-body"></tbody>
-                            </table>
-                        </div>
-                        <button class="btn btn-secondary btn-sm mt-2" onclick="addNewRow()">+ Add row</button>
-                    </div>
-                </div>
-
-                <!-- Employees -->
-                <div id="btab-employees" class="btab" style="display:none">
-                    <div class="card">
-                        <div class="card-header">
-                            <h3>Employees</h3>
-                            <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-employee')">+ Add employee</button>
-                        </div>
-                        <div class="table-wrap">
-                            <table id="employees-table">
-                                <thead><tr>
-                                    <th>Name</th><th>Position</th><th>Salary/mo</th><th>Status</th><th>Start date</th><th>Actions</th>
-                                </tr></thead>
-                                <tbody id="employees-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sale Fields Schema -->
-                <div id="btab-schema" class="btab" style="display:none">
-                    <div class="card">
-                        <div class="card-header">
-                            <h3>Sale Fields</h3>
-                            <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-field')">+ Add field</button>
-                        </div>
-                        <p class="text-muted text-sm mb-4">Define the columns that appear in the sales recording table. Required fields are always present.</p>
-                        <div class="table-wrap">
-                            <table id="fields-table">
-                                <thead><tr><th>Field name</th><th>Type</th><th>Required</th><th>Actions</th></tr></thead>
-                                <tbody id="fields-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Manager account -->
-                <div id="btab-manager" class="btab" style="display:none">
-                    <div class="card">
-                        <div class="card-header"><h3>Branch Manager Account</h3></div>
-                        <p class="text-muted text-sm mb-4">Create a login account for this branch. The manager can record sales and view branch stats.</p>
-                        <div id="manager-exists-msg" style="display:none" class="alert alert-info mb-4"></div>
-                        <div id="manager-form">
-                            <div class="form-group"><label>Email</label><input type="email" id="mgr-email" placeholder="manager@branch.com"></div>
-                            <div class="form-group"><label>Password</label><input type="password" id="mgr-password" placeholder="Min. 6 characters"></div>
-                            <div id="mgr-error" class="alert alert-error" style="display:none"></div>
-                            <button class="btn btn-primary" onclick="createManager()">Create manager account</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ── OWNER: All-branches Excel view ── -->
-        <div class="page" id="page-alldata">
-            <div class="page-header">
-                <div class="page-header-left"><h1>All Data</h1><p>Merged view of sales and employees across all branches</p></div>
-            </div>
-            <div class="tabs">
-                <button class="tab-btn active" data-tab="atab-sales" onclick="switchAllTab('atab-sales', this)">Sales</button>
-                <button class="tab-btn" data-tab="atab-employees" onclick="switchAllTab('atab-employees', this)">Employees</button>
-                <button class="tab-btn" data-tab="atab-summary" onclick="switchAllTab('atab-summary', this)">Summary</button>
-            </div>
-
-            <div id="atab-sales">
-                <div class="card">
-                    <div class="card-header"><h3>All Branches — Sales</h3></div>
-                    <div class="table-wrap">
-                        <table id="all-sales-table">
-                            <thead><tr><th>Branch</th><th>Date</th><th>Total</th><th>Notes</th></tr></thead>
-                            <tbody id="all-sales-tbody"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-            <div id="atab-employees" style="display:none">
-                <div class="card">
-                    <div class="card-header"><h3>All Branches — Employees</h3></div>
-                    <div class="table-wrap">
-                        <table id="all-emp-table">
-                            <thead><tr><th>Branch</th><th>Name</th><th>Position</th><th>Salary/mo</th><th>Status</th><th>Start date</th></tr></thead>
-                            <tbody id="all-emp-tbody"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-            <div id="atab-summary" style="display:none">
-                <div class="stats-grid" id="summary-stats"></div>
-                <div class="grid-2">
-                    <div class="card">
-                        <div class="section-divider">Sales breakdown by branch</div>
-                        <div class="table-wrap">
-                            <table id="summary-sales-table">
-                                <thead><tr><th>Branch</th><th>Revenue</th><th>Restock cost</th><th>Net sales</th></tr></thead>
-                                <tbody id="summary-sales-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="card">
-                        <div class="section-divider">Payroll breakdown by branch</div>
-                        <div class="table-wrap">
-                            <table id="summary-payroll-table">
-                                <thead><tr><th>Branch</th><th>Employees</th><th>Monthly payroll</th></tr></thead>
-                                <tbody id="summary-payroll-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ── Scenarios ── -->
-        <div class="page" id="page-scenarios">
-            <div class="page-header">
-                <div class="page-header-left"><h1>Scenario Simulator</h1><p>Build multi-scenario projections and simulate their impact</p></div>
-            </div>
-            <div class="card">
-                <div class="card-header">
-                    <h3>Scenarios</h3>
-                    <div class="flex gap-2">
-                        <button class="btn btn-secondary btn-sm" onclick="addScenario()">+ Add scenario</button>
-                        <button class="btn btn-success" onclick="runSimulation()">▶ Run simulation</button>
-                    </div>
-                </div>
-                <div class="scenario-list" id="scenario-list"></div>
-                <div class="form-group" style="max-width:180px">
-                    <label>Projection months</label>
-                    <input type="number" id="sc-months" value="3" min="1" max="24">
-                </div>
-                <div class="form-group" style="max-width:280px">
-                    <label>Run name <span class="hint">(optional)</span></label>
-                    <input type="text" id="sc-run-name" placeholder="e.g. Q3 hiring plan">
-                </div>
-            </div>
-
-            <div id="scenario-results" style="display:none">
-                <div class="card">
-                    <div class="card-header"><h3>Simulation Results</h3></div>
-                    <div class="alert alert-info mb-4" id="sc-baseline-msg"></div>
-                    <div class="mb-4">
-                        <div class="section-divider">Impact summary</div>
-                        <ul class="impact-list" id="sc-impact-list"></ul>
-                    </div>
-                    <div class="grid-2">
-                        <div>
-                            <div class="section-divider">Monthly projections</div>
-                            <div class="table-wrap">
-                                <table id="sc-projection-table">
-                                    <thead><tr><th>Month</th><th>Revenue</th><th>Payroll</th><th>Restock</th><th>Other</th><th>Net</th><th>Balance</th></tr></thead>
-                                    <tbody id="sc-projection-tbody"></tbody>
-                                </table>
-                            </div>
-                        </div>
-                        <div>
-                            <div class="section-divider">Balance projection</div>
-                            <div class="chart-wrap"><canvas id="chart-scenario"></canvas></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ── BRANCH MANAGER: Dashboard ── -->
-        <div class="page" id="page-branch-dashboard">
-            <div class="page-header">
-                <div class="page-header-left">
-                    <h1 id="bm-branch-name">Branch Dashboard</h1>
-                    <p>Your branch performance at a glance</p>
-                </div>
-            </div>
-            <div class="stats-grid" id="bm-stats"></div>
-            <div class="grid-2">
-                <div class="card">
-                    <div class="card-header"><h3>Monthly Sales vs Costs</h3></div>
-                    <div class="chart-wrap"><canvas id="chart-bm-monthly"></canvas></div>
-                </div>
-                <div class="card">
-                    <div class="card-header"><h3>Net by Month</h3></div>
-                    <div class="chart-wrap"><canvas id="chart-bm-net"></canvas></div>
-                </div>
-            </div>
-            <div class="card">
-                <div class="card-header"><h3>Employees</h3></div>
-                <div class="table-wrap">
-                    <table id="bm-emp-table">
-                        <thead><tr><th>Name</th><th>Position</th><th>Salary/mo</th><th>Status</th></tr></thead>
-                        <tbody id="bm-emp-tbody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- ── BRANCH MANAGER: Sales recording ── -->
-        <div class="page" id="page-branch-sales">
-            <div class="page-header">
-                <div class="page-header-left"><h1>Sales Recording</h1><p>Log and manage your branch sales</p></div>
-                <button class="btn btn-success" onclick="savePendingRows()">Save rows</button>
-            </div>
-            <div class="card">
-                <div class="card-header"><h3>Sales Table</h3></div>
-                <div class="table-wrap">
-                    <table class="sale-grid" id="bm-sale-table">
-                        <thead id="bm-sale-head"></thead>
-                        <tbody id="bm-sale-body"></tbody>
-                    </table>
-                </div>
-                <button class="btn btn-secondary btn-sm mt-2" onclick="addNewRow()">+ Add row</button>
-            </div>
-        </div>
-    </main>
-</div>
-
-<!-- ── Modals ── -->
-<div class="modal-backdrop" id="modal-new-branch">
-    <div class="modal">
-        <h3>New Branch</h3>
-        <div class="form-group"><label>Branch name</label><input type="text" id="new-branch-name" placeholder="e.g. Downtown Store"></div>
-        <div class="form-group"><label>Description <span class="hint">(optional)</span></label><textarea id="new-branch-desc" placeholder="Brief description…"></textarea></div>
-        <div id="new-branch-error" class="alert alert-error" style="display:none"></div>
-        <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="closeModal('modal-new-branch')">Cancel</button>
-            <button class="btn btn-primary" onclick="createBranch()">Create branch</button>
-        </div>
+  <!-- ─── Sidebar ──────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="7" fill="#3d5af1"/>
+        <polyline points="5,20 10,13 15,16 22,8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="22" cy="8" r="2.2" fill="#a5b4fc"/>
+      </svg>
+      RapFinance
     </div>
-</div>
 
-<div class="modal-backdrop" id="modal-add-employee">
-    <div class="modal">
-        <h3>Add Employee</h3>
-        <div class="form-group"><label>Full name</label><input type="text" id="emp-name" placeholder="Jane Smith"></div>
-        <div class="form-group"><label>Position</label><input type="text" id="emp-position" placeholder="Sales Associate"></div>
-        <div class="form-group"><label>Monthly salary ($)</label><input type="number" id="emp-salary" placeholder="0.00" step="0.01"></div>
-        <div class="form-group"><label>Start date</label><input type="date" id="emp-start-date"></div>
-        <div id="emp-error" class="alert alert-error" style="display:none"></div>
-        <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="closeModal('modal-add-employee')">Cancel</button>
-            <button class="btn btn-primary" onclick="addEmployee()">Add employee</button>
-        </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section" data-i18n="nav_main">Principal</div>
+      <div class="nav-item active" data-page="overview" onclick="navigate('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+        <span data-i18n="nav_overview">Vue d'ensemble</span>
+      </div>
+      <div class="nav-item" data-page="treasury" onclick="navigate('treasury')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span data-i18n="nav_treasury">Trésorerie</span>
+      </div>
+      <div class="nav-item" data-page="revenues" onclick="navigate('revenues')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        <span data-i18n="nav_revenues">Revenus</span>
+      </div>
+      <div class="nav-item" data-page="expenses" onclick="navigate('expenses')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+        <span data-i18n="nav_expenses">Dépenses</span>
+      </div>
+      <div class="nav-item" data-page="invoices" onclick="navigate('invoices')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span data-i18n="nav_invoices">Factures</span>
+      </div>
+
+      <div class="nav-section" data-i18n="nav_manage">Gestion</div>
+      <div class="nav-item" data-page="branches" onclick="navigate('branches')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span data-i18n="nav_branches">Succursales</span>
+      </div>
+      <div class="nav-item" data-page="scenarios" onclick="navigate('scenarios')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span data-i18n="nav_scenarios">Scénarios</span>
+      </div>
+      <div class="nav-item" data-page="reports" onclick="navigate('reports')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span data-i18n="nav_reports">Rapports</span>
+      </div>
+      <div class="nav-item" data-page="settings" onclick="navigate('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span data-i18n="nav_settings">Paramètres</span>
+      </div>
+    </nav>
+
+    <div class="lang-toggle">
+      <button class="lang-btn active" id="btn-fr" onclick="setLang('fr')">FR</button>
+      <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
     </div>
-</div>
 
-<div class="modal-backdrop" id="modal-add-field">
-    <div class="modal">
-        <h3>Add Sale Field</h3>
-        <div class="form-group"><label>Field name</label><input type="text" id="field-name" placeholder="e.g. Product name"></div>
-        <div class="form-group"><label>Type</label>
-            <select id="field-type">
-                <option value="text">Text</option>
-                <option value="number" selected>Number</option>
-                <option value="date">Date</option>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="user-avatar">—</div>
+        <div class="sidebar-user-info">
+          <strong id="sidebar-username">…</strong>
+          <span id="sidebar-business">—</span>
+        </div>
+        <button class="btn-icon" onclick="logout()" title="Déconnexion">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ─── Main ─────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- ══ OVERVIEW ══════════════════════════════════ -->
+    <div class="page active" id="page-overview">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 data-i18n="overview_title">Vue d'ensemble</h1>
+          <p data-i18n="overview_sub">Synthèse consolidée de toutes les succursales</p>
+        </div>
+        <div class="page-header-right">
+          <span class="date-range-btn" id="ov-date-label">—</span>
+          <select class="branch-filter" id="ov-branch-filter" onchange="loadOverview()">
+            <option value="" data-i18n="all_branches">Toutes les succursales</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_balance">Solde actuel</div>
+          <div class="stat-value" id="ov-balance">—</div>
+          <div class="stat-change neutral" id="ov-balance-pct"></div>
+          <div class="stat-sub" data-i18n="vs_prev_month">vs mois précédent</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_revenue">Revenus totaux</div>
+          <div class="stat-value amount-pos" id="ov-revenue">—</div>
+          <div class="stat-change neutral" id="ov-revenue-pct"></div>
+          <div class="stat-sub" data-i18n="vs_prev_month">vs mois précédent</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_expenses">Dépenses totales</div>
+          <div class="stat-value amount-neg" id="ov-expenses">—</div>
+          <div class="stat-change neutral" id="ov-expenses-pct"></div>
+          <div class="stat-sub" data-i18n="vs_prev_month">vs mois précédent</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_net">Bénéfice net</div>
+          <div class="stat-value" id="ov-net">—</div>
+          <div class="stat-change neutral" id="ov-net-pct"></div>
+          <div class="stat-sub" data-i18n="vs_prev_month">vs mois précédent</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" data-i18n="stat_branches">Succursales</div>
+          <div class="stat-value" id="ov-branches">—</div>
+          <div class="stat-sub" data-i18n="stat_branches_sub">Actives</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="chart_treasury">Évolution de la trésorerie</h3>
+            <span style="font-size:.8rem;color:#64748b" data-i18n="last_6m">6 derniers mois</span>
+          </div>
+          <div class="chart-wrap"><canvas id="ov-chart-treasury"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="chart_exp_dist">Répartition des dépenses</h3>
+          </div>
+          <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+            <div style="position:relative;flex-shrink:0">
+              <canvas id="ov-donut" width="170" height="170"></canvas>
+              <div class="donut-center">
+                <div class="donut-center-value" id="ov-donut-val">—</div>
+                <div class="donut-center-label" id="ov-donut-cur">FCFA</div>
+              </div>
+            </div>
+            <div class="donut-legend" id="ov-donut-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Forecast panel -->
+      <div class="forecast-card">
+        <div class="forecast-header">
+          <h3 data-i18n="forecast_title">Prévisions &amp; Scénarios</h3>
+          <button class="btn btn-outline btn-sm" onclick="navigate('scenarios')">
+            <span data-i18n="see_scenarios">Voir les scénarios</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <div class="forecast-grid">
+          <div class="forecast-item">
+            <div class="forecast-item-label" data-i18n="forecast_base">Scénario de base</div>
+            <div class="forecast-item-sub" id="ov-fc-sub">Projection sur 6 mois</div>
+          </div>
+          <div class="forecast-item">
+            <div class="forecast-item-label" data-i18n="forecast_proj">Solde projeté</div>
+            <div class="forecast-item-value" id="ov-fc-base">—</div>
+          </div>
+          <div class="forecast-item">
+            <div class="forecast-item-label" data-i18n="forecast_best">Meilleur cas</div>
+            <div class="forecast-item-value green" id="ov-fc-best">—</div>
+          </div>
+          <div class="forecast-item">
+            <div class="forecast-item-label" data-i18n="forecast_worst">Pire cas</div>
+            <div class="forecast-item-value red" id="ov-fc-worst">—</div>
+          </div>
+          <div>
+            <button class="btn btn-primary btn-sm" onclick="navigate('scenarios')" data-i18n="simulate">Simuler</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Branch table -->
+      <div class="card">
+        <div class="card-header">
+          <h3 data-i18n="branch_perf">Performance par succursale</h3>
+          <button class="btn btn-outline btn-sm" onclick="navigate('branches')" data-i18n="manage">Gérer</button>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr>
+            <th data-i18n="th_branch">Succursale</th>
+            <th data-i18n="th_revenue">Revenus</th>
+            <th data-i18n="th_payroll">Salaires</th>
+            <th data-i18n="th_other">Autres coûts</th>
+            <th data-i18n="th_net">Bénéfice net</th>
+            <th data-i18n="th_employees">Employés</th>
+          </tr></thead>
+          <tbody id="ov-branch-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TREASURY ═══════════════════════════════════ -->
+    <div class="page" id="page-treasury">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 data-i18n="nav_treasury">Trésorerie</h1>
+          <p data-i18n="treasury_sub">Flux de trésorerie et évolution du solde</p>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label" data-i18n="stat_balance">Solde actuel</div><div class="stat-value" id="tr-balance">—</div></div>
+        <div class="stat-card"><div class="stat-label" data-i18n="total_in">Entrées totales</div><div class="stat-value amount-pos" id="tr-in">—</div></div>
+        <div class="stat-card"><div class="stat-label" data-i18n="total_out">Sorties totales</div><div class="stat-value amount-neg" id="tr-out">—</div></div>
+        <div class="stat-card"><div class="stat-label" data-i18n="stat_net">Flux net</div><div class="stat-value" id="tr-net">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="chart_treasury">Évolution de la trésorerie</h3></div>
+        <div class="chart-wrap"><canvas id="tr-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="monthly_detail">Détail mensuel</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th data-i18n="th_period">Période</th>
+            <th data-i18n="th_inflows">Entrées</th>
+            <th data-i18n="th_outflows">Sorties</th>
+            <th data-i18n="th_net">Flux net</th>
+            <th data-i18n="th_balance">Solde cumulé</th>
+          </tr></thead>
+          <tbody id="tr-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ REVENUES ═══════════════════════════════════ -->
+    <div class="page" id="page-revenues">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 data-i18n="nav_revenues">Revenus</h1>
+          <p data-i18n="revenues_sub">Suivi des ventes par succursale</p>
+        </div>
+        <div class="page-header-right">
+          <select class="branch-filter" id="rev-branch-filter" onchange="loadRevenues()">
+            <option value="" data-i18n="all_branches">Toutes les succursales</option>
+          </select>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label" data-i18n="total_revenues">Total revenus</div><div class="stat-value amount-pos" id="rev-total">—</div></div>
+        <div class="stat-card"><div class="stat-label" data-i18n="nb_sales">Nombre de ventes</div><div class="stat-value" id="rev-count">—</div></div>
+        <div class="stat-card"><div class="stat-label" data-i18n="avg_sale">Vente moyenne</div><div class="stat-value" id="rev-avg">—</div></div>
+        <div class="stat-card"><div class="stat-label" data-i18n="best_branch">Meilleure succursale</div><div class="stat-value" style="font-size:1rem" id="rev-best">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="revenue_trend">Évolution des revenus</h3></div>
+        <div class="chart-wrap"><canvas id="rev-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="recent_sales">Ventes récentes</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th data-i18n="th_date">Date</th>
+            <th data-i18n="th_branch">Succursale</th>
+            <th data-i18n="th_total">Total</th>
+            <th data-i18n="th_notes">Notes</th>
+          </tr></thead>
+          <tbody id="rev-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ EXPENSES ═══════════════════════════════════ -->
+    <div class="page" id="page-expenses">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 data-i18n="nav_expenses">Dépenses</h1>
+          <p data-i18n="expenses_sub">Gestion des coûts par catégorie</p>
+        </div>
+        <div class="page-header-right">
+          <button class="btn btn-primary" onclick="openExpenseModal()" data-i18n="add_expense">+ Dépense</button>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label" data-i18n="total_expenses">Total dépenses</div><div class="stat-value amount-neg" id="exp-total">—</div></div>
+        <div class="stat-card"><div class="stat-label">Achats</div><div class="stat-value" id="exp-achats">—</div></div>
+        <div class="stat-card"><div class="stat-label">Salaires</div><div class="stat-value" id="exp-salaires">—</div></div>
+        <div class="stat-card"><div class="stat-label">Services</div><div class="stat-value" id="exp-services">—</div></div>
+        <div class="stat-card"><div class="stat-label">Autres</div><div class="stat-value" id="exp-autres">—</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="chart_exp_dist">Répartition des dépenses</h3></div>
+          <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+            <div style="position:relative;flex-shrink:0">
+              <canvas id="exp-donut" width="150" height="150"></canvas>
+              <div class="donut-center">
+                <div class="donut-center-value" id="exp-donut-val">—</div>
+                <div class="donut-center-label">FCFA</div>
+              </div>
+            </div>
+            <div class="donut-legend" id="exp-donut-legend"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="by_category">Par catégorie</h3></div>
+          <div class="category-bars" id="exp-bars"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="expense_list">Liste des dépenses</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th data-i18n="th_date">Date</th>
+            <th data-i18n="th_branch">Succursale</th>
+            <th data-i18n="th_description">Description</th>
+            <th data-i18n="th_category">Catégorie</th>
+            <th data-i18n="th_amount">Montant</th>
+            <th></th>
+          </tr></thead>
+          <tbody id="exp-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ INVOICES ════════════════════════════════════ -->
+    <div class="page" id="page-invoices">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 data-i18n="nav_invoices">Factures</h1>
+          <p data-i18n="invoices_sub">Gestion des factures clients</p>
+        </div>
+        <div class="page-header-right">
+          <button class="btn btn-primary" onclick="openInvoiceModal()" data-i18n="new_invoice">+ Nouvelle facture</button>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label" data-i18n="inv_all">Montant total</div><div class="stat-value" id="inv-total">—</div></div>
+        <div class="stat-card"><div class="stat-label" data-i18n="inv_paid">Payées</div><div class="stat-value amount-pos" id="inv-paid">—</div></div>
+        <div class="stat-card"><div class="stat-label" data-i18n="inv_pending">En attente</div><div class="stat-value" style="color:#d97706" id="inv-pending">—</div></div>
+        <div class="stat-card"><div class="stat-label" data-i18n="inv_overdue">En retard</div><div class="stat-value amount-neg" id="inv-overdue">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="invoice_list">Liste des factures</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th data-i18n="th_number">N°</th>
+            <th data-i18n="th_client">Client</th>
+            <th data-i18n="th_date">Date</th>
+            <th data-i18n="th_due">Échéance</th>
+            <th data-i18n="th_ht">Montant HT</th>
+            <th data-i18n="th_ttc">Total TTC</th>
+            <th data-i18n="th_status">Statut</th>
+            <th></th>
+          </tr></thead>
+          <tbody id="inv-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ BRANCHES ════════════════════════════════════ -->
+    <div class="page" id="page-branches">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 data-i18n="nav_branches">Succursales</h1>
+          <p data-i18n="branches_sub">Gestion des sites et équipes</p>
+        </div>
+        <div class="page-header-right">
+          <button class="btn btn-primary" onclick="openModal('modal-branch')" data-i18n="new_branch">+ Nouvelle succursale</button>
+        </div>
+      </div>
+      <div class="branch-cards" id="branch-cards"></div>
+      <div id="branch-panel" style="display:none">
+        <div class="tabs">
+          <button class="tab-btn active" id="btab-btn-sales" onclick="switchBranchTab('sales')" data-i18n="tab_sales">Ventes</button>
+          <button class="tab-btn" id="btab-btn-employees" onclick="switchBranchTab('employees')" data-i18n="tab_employees">Employés</button>
+          <button class="tab-btn" id="btab-btn-fields" onclick="switchBranchTab('fields')" data-i18n="tab_fields">Colonnes</button>
+          <button class="tab-btn" id="btab-btn-manager" onclick="switchBranchTab('manager')" data-i18n="tab_manager">Responsable</button>
+        </div>
+        <div id="btab-sales">
+          <div class="card">
+            <div class="card-header">
+              <h3 id="sale-title" data-i18n="sale_records">Registre des ventes</h3>
+              <div class="flex gap-2">
+                <button class="btn btn-secondary btn-sm" onclick="addSaleRow()" data-i18n="add_row">+ Ligne</button>
+                <button class="btn btn-success btn-sm" onclick="saveSales()" data-i18n="save">Enregistrer</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="sale-grid"><thead><tr id="sale-thead"></tr></thead><tbody id="sale-tbody"></tbody></table>
+            </div>
+          </div>
+        </div>
+        <div id="btab-employees" style="display:none">
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="tab_employees">Employés</h3>
+              <button class="btn btn-primary btn-sm" onclick="openModal('modal-employee')" data-i18n="add_employee">+ Employé</button>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr>
+                <th data-i18n="th_name">Nom</th>
+                <th data-i18n="th_position">Poste</th>
+                <th data-i18n="th_salary">Salaire/mois</th>
+                <th data-i18n="th_status">Statut</th>
+                <th></th>
+              </tr></thead>
+              <tbody id="emp-tbody"></tbody>
+            </table></div>
+          </div>
+        </div>
+        <div id="btab-fields" style="display:none">
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="tab_fields">Colonnes de vente</h3>
+              <button class="btn btn-primary btn-sm" onclick="openModal('modal-field')" data-i18n="add_column">+ Colonne</button>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr>
+                <th data-i18n="th_name">Nom</th>
+                <th data-i18n="th_type">Type</th>
+                <th data-i18n="th_required">Requis</th>
+                <th></th>
+              </tr></thead>
+              <tbody id="fields-tbody"></tbody>
+            </table></div>
+          </div>
+        </div>
+        <div id="btab-manager" style="display:none">
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="tab_manager">Compte responsable</h3></div>
+            <div id="manager-info"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SCENARIOS ══════════════════════════════════ -->
+    <div class="page" id="page-scenarios">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 data-i18n="nav_scenarios">Scénarios</h1>
+          <p data-i18n="scenarios_sub">Simulez l'impact de vos décisions financières</p>
+        </div>
+      </div>
+      <div class="grid-2" style="align-items:start">
+        <div class="card" style="margin-bottom:0">
+          <div class="card-header"><h3 data-i18n="sc_builder">Constructeur de scénarios</h3></div>
+          <div class="form-group">
+            <label data-i18n="sc_run_name">Nom de la simulation</label>
+            <input type="text" id="sc-run-name" placeholder="Ex: Plan Q3 2026" />
+          </div>
+          <div class="form-group">
+            <label data-i18n="sc_months">Durée (mois)</label>
+            <input type="number" id="sc-months" value="6" min="1" max="36" />
+          </div>
+          <div class="section-divider mt-4" data-i18n="sc_events">Événements</div>
+          <div class="scenario-list" id="sc-list"></div>
+          <div class="flex gap-2 mt-2">
+            <select id="sc-type-select" style="flex:1;padding:8px 10px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:.875rem;font-family:inherit">
+              <option value="new_hire" data-i18n="sc_hire">Nouvelle embauche</option>
+              <option value="fire_employee" data-i18n="sc_fire">Licenciement</option>
+              <option value="restock" data-i18n="sc_restock">Réapprovisionnement</option>
+              <option value="new_revenue" data-i18n="sc_new_rev">Nouvelle source de revenu</option>
+              <option value="custom" data-i18n="sc_custom">Personnalisé</option>
             </select>
+            <button class="btn btn-secondary" onclick="addScenarioItem()" data-i18n="add">+ Ajouter</button>
+          </div>
+          <button class="btn btn-primary w-full mt-4" onclick="runScenario()" data-i18n="run_sim">▶ Lancer la simulation</button>
         </div>
-        <div class="form-group" style="display:flex;align-items:center;gap:8px;">
-            <input type="checkbox" id="field-required" style="width:auto;">
-            <label for="field-required" style="margin-bottom:0">Required field</label>
+        <div>
+          <div class="card" id="sc-result-card" style="display:none;margin-bottom:16px">
+            <div class="card-header"><h3 id="sc-result-title" data-i18n="sc_results">Résultats</h3></div>
+            <ul class="impact-list mb-4" id="sc-impact-list"></ul>
+            <div class="chart-wrap-sm"><canvas id="sc-chart"></canvas></div>
+            <div class="table-wrap mt-4"><table>
+              <thead><tr>
+                <th data-i18n="th_month">Mois</th>
+                <th data-i18n="th_revenue">Revenus</th>
+                <th data-i18n="th_costs">Coûts</th>
+                <th data-i18n="th_net">Net</th>
+                <th data-i18n="th_balance">Solde</th>
+              </tr></thead>
+              <tbody id="sc-result-tbody"></tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="sc_history">Historique</h3></div>
+            <div id="sc-history"></div>
+          </div>
         </div>
-        <div id="field-error" class="alert alert-error" style="display:none"></div>
-        <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="closeModal('modal-add-field')">Cancel</button>
-            <button class="btn btn-primary" onclick="addField()">Add field</button>
-        </div>
+      </div>
     </div>
+
+    <!-- ══ REPORTS ════════════════════════════════════ -->
+    <div class="page" id="page-reports">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 data-i18n="nav_reports">Rapports</h1>
+          <p data-i18n="reports_sub">Exporter et analyser vos données financières</p>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><h3 data-i18n="report_types">Types de rapports</h3></div>
+        <div class="report-cards">
+          <div class="report-card" onclick="exportReport('revenue')"><div class="report-card-icon">📈</div><h4 data-i18n="rpt_revenue">Revenus</h4><p data-i18n="rpt_revenue_d">Ventes par succursale et par mois</p></div>
+          <div class="report-card" onclick="exportReport('expenses')"><div class="report-card-icon">📉</div><h4 data-i18n="rpt_expenses">Dépenses</h4><p data-i18n="rpt_expenses_d">Coûts par catégorie</p></div>
+          <div class="report-card" onclick="exportReport('payroll')"><div class="report-card-icon">👥</div><h4 data-i18n="rpt_payroll">Paie</h4><p data-i18n="rpt_payroll_d">Salaires et effectifs</p></div>
+          <div class="report-card" onclick="exportReport('invoices')"><div class="report-card-icon">🧾</div><h4 data-i18n="rpt_invoices">Facturation</h4><p data-i18n="rpt_invoices_d">Factures et paiements</p></div>
+          <div class="report-card" onclick="exportReport('treasury')"><div class="report-card-icon">🏦</div><h4 data-i18n="rpt_treasury">Trésorerie</h4><p data-i18n="rpt_treasury_d">Flux de trésorerie mensuel</p></div>
+          <div class="report-card" onclick="exportReport('full')"><div class="report-card-icon">📊</div><h4 data-i18n="rpt_full">Complet</h4><p data-i18n="rpt_full_d">Synthèse complète</p></div>
+        </div>
+      </div>
+      <div class="card" id="rpt-preview" style="display:none">
+        <div class="card-header">
+          <h3 id="rpt-preview-title">Aperçu</h3>
+          <button class="btn btn-primary btn-sm" onclick="downloadCSV()" data-i18n="dl_csv">⬇ Télécharger CSV</button>
+        </div>
+        <div class="table-wrap"><table id="rpt-table"></table></div>
+      </div>
+    </div>
+
+    <!-- ══ SETTINGS ═══════════════════════════════════ -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 data-i18n="nav_settings">Paramètres</h1>
+          <p data-i18n="settings_sub">Gérer votre profil et vos préférences</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="settings-section">
+          <h3 data-i18n="profile_info">Informations du profil</h3>
+          <div class="settings-form-grid">
+            <div class="form-group"><label data-i18n="full_name">Nom complet</label><input type="text" id="set-fullname" /></div>
+            <div class="form-group"><label>Email</label><input type="email" id="set-email" disabled /></div>
+            <div class="form-group"><label data-i18n="business_name">Nom de l'entreprise</label><input type="text" id="set-business" /></div>
+            <div class="form-group">
+              <label data-i18n="currency">Devise</label>
+              <select id="set-currency">
+                <option value="FCFA">FCFA — Franc CFA</option>
+                <option value="EUR">EUR — Euro</option>
+                <option value="USD">USD — Dollar américain</option>
+                <option value="XOF">XOF — CFA Ouest-Africain</option>
+                <option value="XAF">XAF — CFA Afrique Centrale</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label data-i18n="language">Langue</label>
+              <select id="set-language" onchange="setLang(this.value)">
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-4" style="align-items:center">
+            <button class="btn btn-primary" onclick="saveProfile()" data-i18n="save_profile">Enregistrer le profil</button>
+            <span id="set-profile-msg" class="text-sm text-muted"></span>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3 data-i18n="change_pw">Modifier le mot de passe</h3>
+          <div class="settings-form-grid">
+            <div class="form-group"><label data-i18n="cur_pw">Mot de passe actuel</label><input type="password" id="set-cur-pw" /></div>
+            <div class="form-group"><label data-i18n="new_pw">Nouveau mot de passe</label><input type="password" id="set-new-pw" /></div>
+          </div>
+          <div class="flex gap-2 mt-4" style="align-items:center">
+            <button class="btn btn-secondary" onclick="changePassword()" data-i18n="change_pw_btn">Changer le mot de passe</button>
+            <span id="set-pw-msg" class="text-sm"></span>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3 data-i18n="account_actions">Actions du compte</h3>
+          <button class="btn btn-danger" onclick="logout()" data-i18n="logout">Se déconnecter</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ─── Modals ──────────────────────────────────────── -->
+<div class="modal-backdrop" id="modal-branch">
+  <div class="modal">
+    <h3 data-i18n="new_branch">Nouvelle succursale</h3>
+    <div class="form-group"><label data-i18n="branch_name">Nom</label><input type="text" id="mb-name" /></div>
+    <div class="form-group"><label data-i18n="description">Description</label><textarea id="mb-desc"></textarea></div>
+    <div id="mb-err" class="alert alert-error" style="display:none"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-branch')" data-i18n="cancel">Annuler</button>
+      <button class="btn btn-primary" onclick="createBranch()" data-i18n="create">Créer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-employee">
+  <div class="modal">
+    <h3 data-i18n="add_employee">Ajouter un employé</h3>
+    <div class="form-group"><label data-i18n="full_name">Nom</label><input type="text" id="me-name" /></div>
+    <div class="form-group"><label data-i18n="th_position">Poste</label><input type="text" id="me-position" /></div>
+    <div class="form-group"><label data-i18n="th_salary">Salaire (FCFA/mois)</label><input type="number" id="me-salary" /></div>
+    <div id="me-err" class="alert alert-error" style="display:none"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-employee')" data-i18n="cancel">Annuler</button>
+      <button class="btn btn-primary" onclick="createEmployee()" data-i18n="add">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-field">
+  <div class="modal">
+    <h3 data-i18n="add_column">Ajouter une colonne</h3>
+    <div class="form-group"><label data-i18n="th_name">Nom de la colonne</label><input type="text" id="mf-name" /></div>
+    <div class="form-group">
+      <label data-i18n="th_type">Type</label>
+      <select id="mf-type">
+        <option value="text" data-i18n="type_text">Texte</option>
+        <option value="number" data-i18n="type_number">Nombre</option>
+        <option value="date" data-i18n="type_date">Date</option>
+      </select>
+    </div>
+    <div class="form-group"><label><input type="checkbox" id="mf-req" /> <span data-i18n="th_required">Requis</span></label></div>
+    <div id="mf-err" class="alert alert-error" style="display:none"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-field')" data-i18n="cancel">Annuler</button>
+      <button class="btn btn-primary" onclick="createField()" data-i18n="add">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-expense">
+  <div class="modal">
+    <h3 data-i18n="add_expense">Ajouter une dépense</h3>
+    <div class="form-group"><label data-i18n="th_branch">Succursale</label><select id="mexp-branch"></select></div>
+    <div class="form-group"><label data-i18n="th_date">Date</label><input type="date" id="mexp-date" /></div>
+    <div class="form-group"><label data-i18n="th_description">Description</label><input type="text" id="mexp-desc" /></div>
+    <div class="form-group">
+      <label data-i18n="th_category">Catégorie</label>
+      <select id="mexp-cat">
+        <option value="achats">Achats</option>
+        <option value="services">Services</option>
+        <option value="autres">Autres</option>
+      </select>
+    </div>
+    <div class="form-group"><label data-i18n="th_amount">Montant (FCFA)</label><input type="number" id="mexp-amount" /></div>
+    <div class="form-group"><label data-i18n="th_notes">Notes</label><textarea id="mexp-notes"></textarea></div>
+    <div id="mexp-err" class="alert alert-error" style="display:none"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-expense')" data-i18n="cancel">Annuler</button>
+      <button class="btn btn-primary" onclick="createExpense()" data-i18n="add">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-invoice">
+  <div class="modal">
+    <h3 data-i18n="new_invoice">Nouvelle facture</h3>
+    <div class="form-group"><label data-i18n="th_branch">Succursale</label><select id="minv-branch"></select></div>
+    <div class="settings-form-grid">
+      <div class="form-group"><label data-i18n="th_number">Numéro</label><input type="text" id="minv-number" placeholder="Auto" /></div>
+      <div class="form-group"><label data-i18n="th_date">Date</label><input type="date" id="minv-date" /></div>
+      <div class="form-group"><label data-i18n="th_due">Échéance</label><input type="date" id="minv-due" /></div>
+      <div class="form-group"><label data-i18n="th_client">Client</label><input type="text" id="minv-client" /></div>
+      <div class="form-group"><label>Email client</label><input type="email" id="minv-email" /></div>
+      <div class="form-group"><label data-i18n="th_ht">Montant HT (FCFA)</label><input type="number" id="minv-amount" /></div>
+      <div class="form-group"><label data-i18n="tax_rate">Taxe (%)</label><input type="number" id="minv-tax" value="0" /></div>
+      <div class="form-group">
+        <label data-i18n="th_status">Statut</label>
+        <select id="minv-status">
+          <option value="pending" data-i18n="inv_pending">En attente</option>
+          <option value="paid" data-i18n="inv_paid">Payée</option>
+          <option value="cancelled" data-i18n="inv_cancelled">Annulée</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label data-i18n="th_notes">Notes</label><textarea id="minv-notes"></textarea></div>
+    <div id="minv-err" class="alert alert-error" style="display:none"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-invoice')" data-i18n="cancel">Annuler</button>
+      <button class="btn btn-primary" onclick="createInvoice()" data-i18n="create">Créer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-manager">
+  <div class="modal">
+    <h3 data-i18n="create_manager">Créer un compte responsable</h3>
+    <p class="text-muted text-sm mb-4" data-i18n="manager_desc">Le responsable peut enregistrer des ventes et voir les statistiques de la succursale.</p>
+    <div class="form-group"><label>Email</label><input type="email" id="mgr-email" /></div>
+    <div class="form-group"><label data-i18n="password">Mot de passe</label><input type="password" id="mgr-pw" /></div>
+    <div id="mgr-err" class="alert alert-error" style="display:none"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-manager')" data-i18n="cancel">Annuler</button>
+      <button class="btn btn-primary" onclick="createManager()" data-i18n="create">Créer</button>
+    </div>
+  </div>
 </div>
 
 <script src="/static/app.js"></script>

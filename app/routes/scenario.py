@@ -104,14 +104,14 @@ def run_scenarios(req: ScenarioRunRequest, user_id: int = Depends(get_current_us
             start_month = int(p.get("start_month", 1)) - 1
             for m in range(start_month, months):
                 payroll_delta[m] += salary
-            impact_summary.append(f"New hire '{p.get('name', '')}' adds ${salary:,.2f}/mo payroll from month {start_month+1}")
+            impact_summary.append(f"Embauche '{p.get('name', '')}' : +{salary:,.0f} FCFA/mois de masse salariale à partir du mois {start_month+1}")
 
         elif t == "fire_employee":
             salary = float(p.get("salary", 0))
             start_month = int(p.get("start_month", 1)) - 1
             for m in range(start_month, months):
                 payroll_delta[m] -= salary
-            impact_summary.append(f"Firing '{p.get('name', '')}' saves ${salary:,.2f}/mo from month {start_month+1}")
+            impact_summary.append(f"Licenciement '{p.get('name', '')}' : économie de {salary:,.0f} FCFA/mois à partir du mois {start_month+1}")
 
         elif t == "restock":
             cost = float(p.get("cost", 0))
@@ -122,24 +122,24 @@ def run_scenarios(req: ScenarioRunRequest, user_id: int = Depends(get_current_us
             for m in range(start_month, months):
                 restock_delta[m] += cost
                 sales_delta[m] += avg_sold
-            impact_summary.append(f"Restock '{p.get('name', '')}': cost ${cost:,.2f}/mo, avg revenue ${avg_sold:,.2f}/mo from month {start_month+1}")
+            impact_summary.append(f"Réapprovisionnement '{p.get('name', '')}' : coût {cost:,.0f} FCFA/mois, revenu moyen {avg_sold:,.0f} FCFA/mois à partir du mois {start_month+1}")
 
         elif t == "new_revenue":
             amount = float(p.get("amount", 0))
             start_month = int(p.get("start_month", 1)) - 1
             for m in range(start_month, months):
                 sales_delta[m] += amount
-            impact_summary.append(f"New revenue source '{p.get('name', '')}': +${amount:,.2f}/mo from month {start_month+1}")
+            impact_summary.append(f"Nouvelle source de revenus '{p.get('name', '')}' : +{amount:,.0f} FCFA/mois à partir du mois {start_month+1}")
 
         elif t == "custom":
-            revenue_change = float(p.get("revenue_change", 0))
-            cost_change = float(p.get("cost_change", 0))
+            revenue_change = float(p.get("revenue_delta", p.get("revenue_change", 0)))
+            cost_change = float(p.get("cost_delta", p.get("cost_change", 0)))
             start_month = int(p.get("start_month", 1)) - 1
             for m in range(start_month, months):
                 sales_delta[m] += revenue_change
                 other_delta[m] += cost_change
             desc = sc.name or "Custom scenario"
-            impact_summary.append(f"{desc}: revenue {'+' if revenue_change >= 0 else ''}{revenue_change:,.2f}, cost {'+' if cost_change >= 0 else ''}{cost_change:,.2f} from month {start_month+1}")
+            impact_summary.append(f"{desc}: revenus {'+' if revenue_change >= 0 else ''}{revenue_change:,.0f}, coûts {'+' if cost_change >= 0 else ''}{cost_change:,.0f} à partir du mois {start_month+1}")
 
     # Build projections
     projections = []
@@ -189,3 +189,55 @@ def run_scenarios(req: ScenarioRunRequest, user_id: int = Depends(get_current_us
 def list_runs(user_id: int = Depends(get_current_user), db: Session = Depends(get_db)):
     runs = db.query(ScenarioRun).filter(ScenarioRun.user_id == user_id).order_by(ScenarioRun.created_at.desc()).limit(20).all()
     return [{"id": r.id, "name": r.name, "created_at": r.created_at.isoformat()} for r in runs]
+
+
+@router.get("/history")
+def list_history(user_id: int = Depends(get_current_user), db: Session = Depends(get_db)):
+    runs = db.query(ScenarioRun).filter(ScenarioRun.user_id == user_id).order_by(ScenarioRun.created_at.desc()).limit(10).all()
+    result = []
+    for r in runs:
+        try:
+            scenarios = json.loads(r.scenarios_json or "[]")
+        except Exception:
+            scenarios = []
+        result.append({
+            "id": r.id,
+            "name": r.name,
+            "created_at": r.created_at.isoformat(),
+            "scenario_count": len(scenarios)
+        })
+    return result
+
+
+@router.get("/run/{run_id}")
+def get_run(run_id: int, user_id: int = Depends(get_current_user), db: Session = Depends(get_db)):
+    run = db.query(ScenarioRun).filter(ScenarioRun.id == run_id, ScenarioRun.user_id == user_id).first()
+    if not run:
+        raise HTTPException(status_code=404, detail="Run not found")
+    try:
+        projections_raw = json.loads(run.result_json or "[]")
+    except Exception:
+        projections_raw = []
+    projections = []
+    for p in projections_raw:
+        rev = p.get("revenue", 0)
+        pay = p.get("payroll", 0)
+        rest = p.get("restock_cost", 0)
+        other = p.get("other_costs", 0)
+        projections.append({
+            "month": p.get("month", 0),
+            "label": p.get("label", ""),
+            "revenue": rev,
+            "costs": pay + rest + other,
+            "net": p.get("net", 0),
+            "cumulative_balance": p.get("cumulative_balance", 0)
+        })
+    return {
+        "id": run.id,
+        "run_name": run.name,
+        "result": {
+            "run_name": run.name,
+            "impact_summary": [],
+            "projections": projections
+        }
+    }

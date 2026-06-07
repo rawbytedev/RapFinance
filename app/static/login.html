@@ -1,147 +1,200 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FlowSight — Login</title>
-    <link rel="stylesheet" href="/static/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RapFinance</title>
+<link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="auth-body">
-    <div class="auth-wrap">
-        <div class="auth-card">
-            <div class="auth-logo">
-                <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-                    <rect width="36" height="36" rx="10" fill="#2563eb"/>
-                    <path d="M8 24 L14 16 L20 20 L28 10" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="28" cy="10" r="2.5" fill="white"/>
-                </svg>
-                <span>FlowSight</span>
-            </div>
-            <p class="auth-tagline">Cash clarity for small businesses</p>
-
-            <div id="panel-login">
-                <h2>Sign in</h2>
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" id="login-email" placeholder="you@company.com" autocomplete="email">
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" id="login-password" placeholder="Your password" autocomplete="current-password">
-                </div>
-                <div id="login-error" class="alert alert-error" style="display:none"></div>
-                <button id="login-btn" class="btn btn-primary btn-full">Sign in</button>
-                <p class="auth-switch">No account? <a href="#" id="go-register">Create one</a></p>
-            </div>
-
-            <div id="panel-register" style="display:none">
-                <h2>Create account</h2>
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" id="reg-email" placeholder="you@company.com" autocomplete="email">
-                </div>
-                <div class="form-group">
-                    <label>Password <span class="hint">(min. 6 characters)</span></label>
-                    <input type="password" id="reg-password" placeholder="Create a password" autocomplete="new-password">
-                </div>
-                <div class="form-group">
-                    <label>Business name <span class="hint">(optional)</span></label>
-                    <input type="text" id="reg-business" placeholder="Acme Corp">
-                </div>
-                <div id="reg-error" class="alert alert-error" style="display:none"></div>
-                <div id="reg-success" class="alert alert-success" style="display:none"></div>
-                <button id="register-btn" class="btn btn-primary btn-full">Create account</button>
-                <p class="auth-switch">Already have an account? <a href="#" id="go-login">Sign in</a></p>
-            </div>
-        </div>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+        <rect width="36" height="36" rx="9" fill="#3d5af1"/>
+        <polyline points="7,26 13,17 19,21 28,10" stroke="white" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="10" r="2.8" fill="#a5b4fc"/>
+      </svg>
+      <span>RapFinance</span>
     </div>
-    <script>
-        const $ = id => document.getElementById(id);
+    <p class="auth-tagline" id="tagline">Gestion financière multi-succursales</p>
 
-        function showError(el, msg) {
-            el.textContent = msg;
-            el.style.display = 'block';
-        }
-        function hideError(el) { el.style.display = 'none'; }
+    <div id="panel-login">
+      <h2 id="h-signin">Se connecter</h2>
+      <div class="form-group">
+        <label id="lbl-email">Email</label>
+        <input type="email" id="login-email" placeholder="vous@entreprise.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label id="lbl-pw">Mot de passe</label>
+        <input type="password" id="login-password" placeholder="Votre mot de passe" autocomplete="current-password">
+      </div>
+      <div id="login-error" class="alert alert-error" style="display:none"></div>
+      <button id="login-btn" class="btn btn-primary btn-full">Se connecter</button>
+      <p class="auth-switch" id="sw-register">Pas de compte ? <a href="#" id="go-register">En créer un</a></p>
+    </div>
 
-        $('go-register').onclick = e => { e.preventDefault(); $('panel-login').style.display='none'; $('panel-register').style.display='block'; };
-        $('go-login').onclick = e => { e.preventDefault(); $('panel-register').style.display='none'; $('panel-login').style.display='block'; };
+    <div id="panel-register" style="display:none">
+      <h2 id="h-register">Créer un compte</h2>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="vous@entreprise.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label id="lbl-pw2">Mot de passe <span class="hint">(min. 6 caractères)</span></label>
+        <input type="password" id="reg-password" placeholder="Créez un mot de passe" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label id="lbl-biz">Nom de l'entreprise <span class="hint">(optionnel)</span></label>
+        <input type="text" id="reg-business" placeholder="Acme Corp">
+      </div>
+      <div id="reg-error" class="alert alert-error" style="display:none"></div>
+      <div id="reg-success" class="alert alert-success" style="display:none"></div>
+      <button id="register-btn" class="btn btn-primary btn-full">Créer le compte</button>
+      <p class="auth-switch" id="sw-login">Déjà un compte ? <a href="#" id="go-login">Se connecter</a></p>
+    </div>
 
-        async function apiPost(url, body) {
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || 'Request failed');
-            return data;
-        }
+    <!-- FR/EN toggle on login -->
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:20px">
+      <button id="lg-fr" onclick="setLoginLang('fr')" style="padding:4px 12px;border:1.5px solid #e2e8f0;border-radius:6px;background:none;cursor:pointer;font-size:.75rem;font-weight:600;font-family:inherit;color:#374151">FR</button>
+      <button id="lg-en" onclick="setLoginLang('en')" style="padding:4px 12px;border:1.5px solid #e2e8f0;border-radius:6px;background:none;cursor:pointer;font-size:.75rem;font-weight:600;font-family:inherit;color:#374151">EN</button>
+    </div>
+  </div>
+</div>
 
-        $('login-btn').onclick = async () => {
-            const btn = $('login-btn');
-            const errEl = $('login-error');
-            hideError(errEl);
-            const email = $('login-email').value.trim();
-            const password = $('login-password').value;
-            if (!email) return showError(errEl, 'Please enter your email address.');
-            if (!password) return showError(errEl, 'Please enter your password.');
-            btn.textContent = 'Signing in…';
-            btn.disabled = true;
-            try {
-                const data = await apiPost('/auth/login', { email, password });
-                localStorage.setItem('token', data.access_token);
-                localStorage.setItem('role', data.role);
-                localStorage.setItem('business_name', data.business_name || '');
-                localStorage.setItem('user_id', data.user_id);
-                window.location.href = '/app';
-            } catch(err) {
-                showError(errEl, err.message);
-            } finally {
-                btn.textContent = 'Sign in';
-                btn.disabled = false;
-            }
-        };
+<script>
+const $ = id => document.getElementById(id);
+const LANGS = {
+  fr: {
+    tagline: 'Gestion financière multi-succursales',
+    signin: 'Se connecter', register: 'Créer un compte',
+    email: 'Email', pw: 'Mot de passe', pw2: 'Mot de passe (min. 6 caractères)',
+    biz: "Nom de l'entreprise (optionnel)",
+    btn_login: 'Se connecter', btn_login_load: 'Connexion…',
+    btn_reg: 'Créer le compte', btn_reg_load: 'Création…',
+    sw_reg: "Pas de compte ? ", sw_reg_a: "En créer un",
+    sw_login: "Déjà un compte ? ", sw_login_a: "Se connecter",
+    err_email: 'Veuillez entrer votre adresse email.',
+    err_pw: 'Veuillez entrer votre mot de passe.',
+    err_create_pw: 'Veuillez créer un mot de passe.',
+    err_pw_len: 'Le mot de passe doit comporter au moins 6 caractères.',
+  },
+  en: {
+    tagline: 'Multi-branch financial management',
+    signin: 'Sign in', register: 'Create account',
+    email: 'Email', pw: 'Password', pw2: 'Password (min. 6 characters)',
+    biz: 'Business name (optional)',
+    btn_login: 'Sign in', btn_login_load: 'Signing in…',
+    btn_reg: 'Create account', btn_reg_load: 'Creating…',
+    sw_reg: 'No account? ', sw_reg_a: 'Create one',
+    sw_login: 'Already have an account? ', sw_login_a: 'Sign in',
+    err_email: 'Please enter your email address.',
+    err_pw: 'Please enter your password.',
+    err_create_pw: 'Please create a password.',
+    err_pw_len: 'Password must be at least 6 characters.',
+  }
+};
 
-        $('register-btn').onclick = async () => {
-            const btn = $('register-btn');
-            const errEl = $('reg-error');
-            const successEl = $('reg-success');
-            hideError(errEl);
-            successEl.style.display = 'none';
-            const email = $('reg-email').value.trim();
-            const password = $('reg-password').value;
-            const business_name = $('reg-business').value.trim();
-            if (!email) return showError(errEl, 'Please enter your email address.');
-            if (!password) return showError(errEl, 'Please enter a password.');
-            if (password.length < 6) return showError(errEl, 'Password must be at least 6 characters.');
-            btn.textContent = 'Creating account…';
-            btn.disabled = true;
-            try {
-                const data = await apiPost('/auth/register', { email, password, business_name });
-                localStorage.setItem('token', data.access_token);
-                localStorage.setItem('role', data.role);
-                localStorage.setItem('business_name', data.business_name || '');
-                localStorage.setItem('user_id', data.user_id);
-                window.location.href = '/app';
-            } catch(err) {
-                showError(errEl, err.message);
-            } finally {
-                btn.textContent = 'Create account';
-                btn.disabled = false;
-            }
-        };
+let lang = localStorage.getItem('lang') || 'fr';
 
-        // Allow Enter key
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Enter') {
-                if ($('panel-login').style.display !== 'none') $('login-btn').click();
-                else $('register-btn').click();
-            }
-        });
+function setLoginLang(l) {
+  lang = l;
+  localStorage.setItem('lang', l);
+  const tx = LANGS[l];
+  $('tagline').textContent = tx.tagline;
+  $('h-signin').textContent = tx.signin;
+  $('h-register').textContent = tx.register;
+  $('lbl-pw').childNodes[0].textContent = tx.pw + ' ';
+  $('lbl-pw2').childNodes[0].textContent = tx.pw2.split('(')[0].trim() + ' ';
+  $('login-btn').textContent = tx.btn_login;
+  $('register-btn').textContent = tx.btn_reg;
+  $('lg-fr').style.background = l === 'fr' ? '#3d5af1' : 'none';
+  $('lg-fr').style.color = l === 'fr' ? '#fff' : '#374151';
+  $('lg-fr').style.borderColor = l === 'fr' ? '#3d5af1' : '#e2e8f0';
+  $('lg-en').style.background = l === 'en' ? '#3d5af1' : 'none';
+  $('lg-en').style.color = l === 'en' ? '#fff' : '#374151';
+  $('lg-en').style.borderColor = l === 'en' ? '#3d5af1' : '#e2e8f0';
+}
 
-        // Redirect if already logged in
-        if (localStorage.getItem('token')) window.location.href = '/app';
-    </script>
+setLoginLang(lang);
+
+function showError(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+function hideError(el) { el.style.display = 'none'; }
+
+$('go-register').onclick = e => { e.preventDefault(); $('panel-login').style.display='none'; $('panel-register').style.display='block'; };
+$('go-login').onclick = e => { e.preventDefault(); $('panel-register').style.display='none'; $('panel-login').style.display='block'; };
+
+async function apiPost(url, body) {
+  const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Request failed');
+  return data;
+}
+
+$('login-btn').onclick = async () => {
+  const btn = $('login-btn');
+  const errEl = $('login-error');
+  hideError(errEl);
+  const tx = LANGS[lang];
+  const email = $('login-email').value.trim();
+  const password = $('login-password').value;
+  if (!email) return showError(errEl, tx.err_email);
+  if (!password) return showError(errEl, tx.err_pw);
+  btn.textContent = tx.btn_login_load;
+  btn.disabled = true;
+  try {
+    const data = await apiPost('/auth/login', { email, password });
+    localStorage.setItem('token', data.access_token);
+    localStorage.setItem('role', data.role);
+    localStorage.setItem('business_name', data.business_name || '');
+    localStorage.setItem('user_id', data.user_id);
+    window.location.href = '/app';
+  } catch(err) {
+    showError(errEl, err.message);
+  } finally {
+    btn.textContent = tx.btn_login;
+    btn.disabled = false;
+  }
+};
+
+$('register-btn').onclick = async () => {
+  const btn = $('register-btn');
+  const errEl = $('reg-error');
+  const successEl = $('reg-success');
+  hideError(errEl);
+  successEl.style.display = 'none';
+  const tx = LANGS[lang];
+  const email = $('reg-email').value.trim();
+  const password = $('reg-password').value;
+  const business_name = $('reg-business').value.trim();
+  if (!email) return showError(errEl, tx.err_email);
+  if (!password) return showError(errEl, tx.err_create_pw);
+  if (password.length < 6) return showError(errEl, tx.err_pw_len);
+  btn.textContent = tx.btn_reg_load;
+  btn.disabled = true;
+  try {
+    const data = await apiPost('/auth/register', { email, password, business_name });
+    localStorage.setItem('token', data.access_token);
+    localStorage.setItem('role', data.role);
+    localStorage.setItem('business_name', data.business_name || '');
+    localStorage.setItem('user_id', data.user_id);
+    window.location.href = '/app';
+  } catch(err) {
+    showError(errEl, err.message);
+  } finally {
+    btn.textContent = tx.btn_reg;
+    btn.disabled = false;
+  }
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if ($('panel-login').style.display !== 'none') $('login-btn').click();
+    else $('register-btn').click();
+  }
+});
+
+if (localStorage.getItem('token')) window.location.href = '/app';
+</script>
 </body>
 </html>

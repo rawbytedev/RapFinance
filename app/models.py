@@ -10,9 +10,12 @@ class User(Base):
     email = Column(String, unique=True, index=True)
     hashed_password = Column(String)
     business_name = Column(String, nullable=True)
-    role = Column(String, default="owner")  # owner or branch_manager
+    full_name = Column(String, nullable=True)
+    role = Column(String, default="owner")
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     branch_id = Column(Integer, ForeignKey("branches.id"), nullable=True)
+    currency = Column(String, default="FCFA")
+    language = Column(String, default="fr")
     created_at = Column(DateTime, default=datetime.utcnow)
 
     branches = relationship("Branch", back_populates="owner", foreign_keys="Branch.owner_id")
@@ -34,6 +37,8 @@ class Branch(Base):
     employees = relationship("Employee", back_populates="branch")
     sale_fields = relationship("SaleField", back_populates="branch")
     sale_records = relationship("SaleRecord", back_populates="branch")
+    expenses = relationship("Expense", back_populates="branch")
+    invoices = relationship("Invoice", back_populates="branch")
 
 
 class Employee(Base):
@@ -42,10 +47,10 @@ class Employee(Base):
     branch_id = Column(Integer, ForeignKey("branches.id"))
     name = Column(String)
     position = Column(String, nullable=True)
-    salary = Column(Float)  # monthly salary
+    salary = Column(Float)
     start_date = Column(DateTime, default=datetime.utcnow)
-    end_date = Column(DateTime, nullable=True)  # null = still active
-    status = Column(String, default="active")  # active or fired
+    end_date = Column(DateTime, nullable=True)
+    status = Column(String, default="active")
     created_at = Column(DateTime, default=datetime.utcnow)
 
     branch = relationship("Branch", back_populates="employees")
@@ -56,7 +61,7 @@ class SaleField(Base):
     id = Column(Integer, primary_key=True, index=True)
     branch_id = Column(Integer, ForeignKey("branches.id"))
     name = Column(String)
-    field_type = Column(String, default="number")  # number, text, date
+    field_type = Column(String, default="number")
     required = Column(Boolean, default=False)
     order_index = Column(Integer, default=0)
 
@@ -68,7 +73,7 @@ class SaleRecord(Base):
     id = Column(Integer, primary_key=True, index=True)
     branch_id = Column(Integer, ForeignKey("branches.id"))
     date = Column(DateTime, default=datetime.utcnow)
-    data = Column(Text)  # JSON: {field_name: value, ...}
+    data = Column(Text)
     total = Column(Float, default=0.0)
     notes = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -76,13 +81,47 @@ class SaleRecord(Base):
     branch = relationship("Branch", back_populates="sale_records")
 
 
+class Expense(Base):
+    """Non-payroll, non-restock expenses: achats, services, autres"""
+    __tablename__ = "expenses"
+    id = Column(Integer, primary_key=True, index=True)
+    branch_id = Column(Integer, ForeignKey("branches.id"))
+    date = Column(DateTime, default=datetime.utcnow)
+    description = Column(String)
+    category = Column(String, default="autres")  # achats, salaires, services, autres
+    amount = Column(Float)
+    notes = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    branch = relationship("Branch", back_populates="expenses")
+
+
+class Invoice(Base):
+    """Client invoices / factures"""
+    __tablename__ = "invoices"
+    id = Column(Integer, primary_key=True, index=True)
+    branch_id = Column(Integer, ForeignKey("branches.id"))
+    number = Column(String)
+    client_name = Column(String)
+    client_email = Column(String, nullable=True)
+    date = Column(DateTime, default=datetime.utcnow)
+    due_date = Column(DateTime, nullable=True)
+    amount = Column(Float)
+    tax_rate = Column(Float, default=0.0)
+    status = Column(String, default="pending")  # pending, paid, overdue, cancelled
+    notes = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    branch = relationship("Branch", back_populates="invoices")
+
+
 class Scenario(Base):
     __tablename__ = "scenarios"
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"))
     name = Column(String)
-    scenario_type = Column(String)  # new_hire, fire_employee, restock, new_revenue, custom
-    params = Column(Text)  # JSON parameters
+    scenario_type = Column(String)
+    params = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     owner = relationship("User", back_populates="scenarios")
@@ -93,6 +132,6 @@ class ScenarioRun(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"))
     name = Column(String, nullable=True)
-    scenarios_json = Column(Text)  # JSON list of scenario params
-    result_json = Column(Text)  # JSON simulation result
+    scenarios_json = Column(Text)
+    result_json = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
